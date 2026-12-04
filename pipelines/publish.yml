@@ -1,0 +1,33 @@
+# A push to main that changes the library publishes a new version to PyPI.
+# Never add a pull request trigger: this repository is public and the build machine also releases production.
+trigger:
+  batch: true
+  branches: { include: [main] }
+  paths: { include: [src, pyproject.toml, setup.py, MANIFEST.in] }
+pr: none
+
+parameters:
+  - { name: dryRun, displayName: 'Build and test only, publish nothing', type: boolean, default: false }
+
+variables:
+  - { name: azureConnection, value: 'Microsoft Azure Sponsorship (d7300c1d-29b2-4924-92a3-d93983b803c8)' }
+
+pool: { name: azure-agents }
+
+steps:
+  - { checkout: self, clean: true, fetchDepth: 0, persistCredentials: false }
+  - task: AzureCLI@2
+    displayName: Test, build and publish
+    inputs:
+      azureSubscription: '$(azureConnection)'
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        PYPI_TOKEN="$(az keyvault secret show --vault-name altcodepro-kv-ci --name pypi-token --query value -o tsv)"
+        GITHUB_PAT="$(az keyvault secret show --vault-name altcodepro-kv-qa --name github-token --query value -o tsv)"
+        echo "##vso[task.setsecret]$PYPI_TOKEN"
+        echo "##vso[task.setsecret]$GITHUB_PAT"
+        export PYPI_TOKEN GITHUB_PAT
+        bash "$(Build.SourcesDirectory)/pipelines/publish.sh"
+    env: { DRY_RUN: '${{ parameters.dryRun }}' }

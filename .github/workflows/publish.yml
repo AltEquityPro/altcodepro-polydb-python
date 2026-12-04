@@ -1,41 +1,8 @@
-# Automates PyPI publishing on every version bump -- closes the manual
-# "I push whenever I bump the toml version" workflow the maintainer
-# described. No git tags exist in this repo's history (confirmed before
-# writing this) and there is no separate release process, so the trigger
-# is deliberately "pyproject.toml's own `version` changed on `main`", not
-# a tag push -- that is the actual, existing signal a human already acts
-# on, just automated instead of run by hand with `python -m build` +
-# `twine upload`.
-#
-# Uses PyPI Trusted Publishing (OIDC, PEP 740/pypa/gh-action-pypi-publish)
-# -- no PYPI_API_TOKEN secret lives in this repo at all. The one-time,
-# human-only setup step this requires (documented here since no amount of
-# automation can do it from inside a CI job): on pypi.org, sign in as the
-# altcodepro-polydb-python project owner -> Manage project -> Publishing
-# -> "Add a new pending publisher" (or, once a first version already
-# exists on PyPI, "Publishers" under project settings) with:
-#   PyPI Project Name:   altcodepro-polydb-python
-#   Owner:               AltEquityPro  (this repo's real GitHub org, per
-#                         `git remote -v` -- not the `altcodepro` name
-#                         CLAUDE.md's own repo URL uses, which is stale)
-#   Repository name:     altcodepro-polydb-python  (this repo's own name)
-#   Workflow name:       publish.yml
-#   Environment name:    pypi  (must match the `environment:` below)
-# Once that's saved, this workflow can publish with zero secrets, ever,
-# and a leaked Actions log can't leak a credential that doesn't exist.
-#
-# Version-change detection compares this checkout's pyproject.toml
-# against PyPI's own published `version` (via the public JSON API,
-# unauthenticated) rather than requiring a git tag -- so a push that
-# doesn't touch `version` (a docs fix, a test-only change) is a correct,
-# fast no-op, and re-running this workflow for an already-published
-# version is idempotent (skips, never fails or double-publishes).
+# Not used: publishing is done by Azure Pipelines (pipelines/publish.yml) since 2026-12-04, which also bumps
+# the version. Kept for a manual run only, so one push is never published twice.
 name: Publish to PyPI
 
 on:
-  push:
-    branches: [main]
-    paths: ["pyproject.toml"]
   workflow_dispatch: {}
 
 permissions:
